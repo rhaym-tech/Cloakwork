@@ -3,9 +3,6 @@
 Cloakwork is a header-only C++20 obfuscation library for Windows. It provides comprehensive protections against static and dynamic analysis -- string encryption, value obfuscation, control flow flattening, anti-debug, anti-VM, import hiding, direct syscalls, and more. No dependencies, no build step: drop in a single header and go. Supports both user mode and kernel mode drivers.
 
 > Inspired by [obfusheader.h](https://github.com/ac3ss0r/obfusheader.h), Zapcrash's nimrodhide.h, and qengine.
-
-**Author:** ck0i on Discord | **License:** MIT
-
 ---
 
 ## Quick Start
@@ -241,69 +238,9 @@ For individual checks, use `cloakwork::anti_debug::anti_vm`: hypervisor detectio
 - `cloakwork::integrity::integrity_checked<Func>` -- integrity-checked function wrapper
 - `cloakwork::obf_bool` -- obfuscated boolean (multi-byte storage with opaque predicates)
 
----
-
-## Kernel Mode
-
-I'd recommend you use my other library [Kernelcloak](https://github.com/ck0i/Kernelcloak) for kernel work, it is much more in depth and Cloakwork doesn't really suit kernel work as much as other libaries do. However, if you choose to still use Cloakwork, here you go:
-
-Kernel mode is auto-detected when WDK headers are present (`_KERNEL_MODE`, `NTDDI_VERSION`, `_NTDDK_`, `_WDMDDK_`), or forced with `#define CW_KERNEL_MODE 1`.
-
-### Feature Availability
-
-| Feature | Kernel Mode | Reason |
-|---------|-------------|--------|
-| Compile-time random | Enabled | Pure consteval |
-| String hashing | Enabled | Pure consteval |
-| Anti-debug | Enabled | Kernel-specific techniques |
-| String encryption | No-op | Requires `atexit` for static destructors |
-| Value obfuscation | No-op | Requires C++20 concepts / `std::bit_cast` |
-| Control flow | No-op | Depends on value obfuscation |
-| Function obfuscation | No-op | Requires C++20 concepts |
-| Data hiding | No-op | Requires `std::unique_ptr` |
-| Metamorphic | No-op | Requires `std::initializer_list` |
-| Import hiding | No-op | PEB walking is usermode-only |
-| Anti-VM | No-op | Uses usermode APIs |
-| Integrity checks | No-op | Requires `VirtualQuery` |
-| Syscalls | No-op | Already in kernel |
-
-### Example
-
-```cpp
-#include <ntddk.h>
-#define CW_KERNEL_MODE 1
-#include "cloakwork.h"
-
-NTSTATUS DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath) {
-    UNREFERENCED_PARAMETER(RegistryPath);
-
-    constexpr uint32_t hash = CW_HASH("NtClose");
-    constexpr uint32_t key = CW_RANDOM_CT();
-
-    if (cloakwork::anti_debug::comprehensive_check()) {
-        KeBugCheckEx(0xDEAD, 0, 0, 0, 0);
-    }
-
-    return STATUS_SUCCESS;
-}
-```
-
-### Kernel Anti-Debug Techniques
-
-- **KdDebuggerEnabled** -- global flag set when kernel debugger is attached
-- **KdDebuggerNotPresent** -- inverse flag (false = debugger present)
-- **PsIsProcessBeingDebugged** -- per-process debug port check (dynamically resolved)
-- **Debug registers** -- direct `__readdr()` intrinsic for DR0-DR3 hardware breakpoints
-- **Timing analysis** -- `KeQueryPerformanceCounter` vs RDTSC for single-step detection
-
-### Kernel Entropy Sources
-
-Runtime random in kernel mode combines: `__rdtsc()`, `PsGetCurrentProcess()`/`PsGetCurrentThread()` (KASLR), process/thread IDs, `KeQueryPerformanceCounter()`, `KeQuerySystemTime()`, `KeQueryInterruptTime()`, pool allocation addresses, and stack addresses. Mixed via xorshift64*.
-
----
 
 ## Credits & License
 
 - Inspired by [obfusheader.h](https://github.com/ac3ss0r/obfusheader.h), nimrodhide.h, qengine, and the anti-reverse-engineering community on unknowncheats.
-- Created by helz.dev/Helzky | Discord: `ck0i`
+- Created by Helzky on Unknowncheats
 - MIT License -- do what you want, no warranty.
